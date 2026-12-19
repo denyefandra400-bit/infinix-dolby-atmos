@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string-array name="xposed_scope">
+        <item>com.android.systemui</item>
         <item>com.ss.android.ugc.trill</item>
         <item>com.zhiliaoapp.musically</item>
         <item>com.google.android.youtube</item>
@@ -9,6 +10,5 @@
         <item>com.instagram.android</item>
         <item>com.android.chrome</item>
         <item>com.transsion.music</item>
-        <item>org.videolan.vlc</item>
     </string-array>
 </resources>

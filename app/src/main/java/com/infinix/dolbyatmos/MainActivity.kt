@@ -19,6 +19,7 @@ import kotlin.math.sin
 class MainActivity : AppCompatActivity() {
 
     private lateinit var prefs: SharedPreferences
+    private lateinit var statusText: TextView
     private var testRunning = false
     private var testThread: Thread? = null
     private var testTrack: AudioTrack? = null
@@ -48,29 +49,55 @@ class MainActivity : AppCompatActivity() {
             letterSpacing = 0.08f
         })
         root.addView(TextView(this).apply {
-            text = "Spatial 3D Surround + 10-Band MBC + Bass Engine"
+            text = "Global Session 0 + Spatial 3D + 10-Band MBC"
             setTextColor(Color.parseColor("#8A96B0"))
             textSize = 12.5f
-            setPadding(0, 4, 0, 30)
+            setPadding(0, 4, 0, 20)
         })
+
+        statusText = TextView(this).apply {
+            text = "Status DSP: Menyiapkan..."
+            setTextColor(Color.parseColor("#7CE8FF"))
+            textSize = 12f
+            setPadding(28, 22, 28, 22)
+            background = GradientDrawable().apply {
+                cornerRadius = 22f
+                setColor(Color.parseColor("#10192B"))
+            }
+        }
+        root.addView(statusText)
 
         val powerSwitch = Switch(this).apply {
             text = "Aktifkan Dolby Atmos DSP"
             setTextColor(Color.WHITE)
             textSize = 16f
+            setPadding(0, 26, 0, 0)
             isChecked = prefs.getBoolean("enabled", true)
             setOnCheckedChangeListener { _, c ->
                 prefs.edit().putBoolean("enabled", c).apply()
-                applyLiveTest()
+                applyLiveAndGlobal()
             }
         }
         root.addView(powerSwitch)
+
+        val globalSwitch = Switch(this).apply {
+            text = "Mode Global Session 0 (Semua App & TikTok)"
+            setTextColor(Color.WHITE)
+            textSize = 13.5f
+            setPadding(0, 16, 0, 0)
+            isChecked = prefs.getBoolean("global0", true)
+            setOnCheckedChangeListener { _, c ->
+                prefs.edit().putBoolean("global0", c).apply()
+                applyLiveAndGlobal()
+            }
+        }
+        root.addView(globalSwitch)
 
         root.addView(TextView(this).apply {
             text = "Pilih Profil Audio"
             setTextColor(Color.parseColor("#A5B1C8"))
             textSize = 13.5f
-            setPadding(0, 34, 0, 12)
+            setPadding(0, 28, 0, 12)
         })
 
         val profiles = listOf("Dynamic", "Movie", "Music", "Game")
@@ -89,17 +116,14 @@ class MainActivity : AppCompatActivity() {
 
         profiles.forEachIndexed { idx, name ->
             val btn = Button(this).apply {
-                text = name
-                setTextColor(Color.WHITE)
-                textSize = 12f
-                isAllCaps = false
+                text = name; setTextColor(Color.WHITE); textSize = 12f; isAllCaps = false
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
                     if (idx > 0) marginStart = 10
                 }
                 setOnClickListener {
                     prefs.edit().putInt("profile", idx).apply()
                     refreshProfiles()
-                    applyLiveTest()
+                    applyLiveAndGlobal()
                 }
             }
             profileBtns.add(btn)
@@ -108,24 +132,21 @@ class MainActivity : AppCompatActivity() {
         refreshProfiles()
         root.addView(profileRow)
 
-        addSlider(root, "Surround Virtualizer (Efek Ruang 3D)", "surround", 75)
-        addSlider(root, "Bass Enhancer (Dentuman Bass)", "bass", 70)
-        addSlider(root, "Dialogue Enhancer (Jernih Vokal)", "dialogue", 60)
-        addSlider(root, "Volume Leveler (Power & Keseimbangan)", "leveler", 55)
+        addSlider(root, "Surround Virtualizer (Efek 3D)", "surround", 80)
+        addSlider(root, "Bass Enhancer (Dentuman Bass)", "bass", 85)
+        addSlider(root, "Dialogue Enhancer (Jernih Vokal)", "dialogue", 65)
+        addSlider(root, "Volume Leveler (Power Keras)", "leveler", 65)
 
         lateinit var testBtn: Button
         testBtn = Button(this).apply {
             text = "Putar Tes Suara 3D + Bass Langsung"
             setTextColor(Color.WHITE)
             isAllCaps = false
-            background = GradientDrawable().apply {
-                cornerRadius = 30f
-                setColor(Color.parseColor("#00A86B"))
-            }
+            background = GradientDrawable().apply { cornerRadius = 30f; setColor(Color.parseColor("#00A86B")) }
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = 38 }
+            ).apply { topMargin = 34 }
             setOnClickListener {
                 if (testRunning) {
                     stopTestAudio()
@@ -141,14 +162,15 @@ class MainActivity : AppCompatActivity() {
         root.addView(testBtn)
 
         root.addView(TextView(this).apply {
-            text = "\nPanduan LSPosed:\n1. Aktifkan 'Dolby Atmos DSP (LSPosed)' di LSPosed Manager.\n2. Centang Scope pada aplikasi musik/video Anda (TikTok, YouTube, Spotify, Chrome, Video, Game, dll).\n3. Tutup & buka ulang aplikasi musik Anda (atau tekan tombol hijau di atas untuk langsung dengar bedanya!)."
+            text = "\nPenting:\n1. Uninstall APK lama dulu sebelum install v2.\n2. Di LSPosed Scope, centang System UI + TikTok + IG + YouTube.\n3. Lihat kotak Status DSP di atas untuk cek apakah EQ/3D diterima HP Anda."
             setTextColor(Color.parseColor("#8A96B0"))
             textSize = 12.5f
-            setPadding(0, 26, 0, 0)
+            setPadding(0, 22, 0, 0)
         })
 
         scroll.addView(root)
         setContentView(scroll)
+        applyLiveAndGlobal()
     }
 
     private fun addSlider(parent: LinearLayout, title: String, key: String, defVal: Int) {
@@ -156,7 +178,7 @@ class MainActivity : AppCompatActivity() {
             text = "$title: ${prefs.getInt(key, defVal)}%"
             setTextColor(Color.WHITE)
             textSize = 13.5f
-            setPadding(0, 30, 0, 8)
+            setPadding(0, 28, 0, 8)
         }
         val seek = SeekBar(this).apply {
             max = 100
@@ -165,7 +187,7 @@ class MainActivity : AppCompatActivity() {
                 override fun onProgressChanged(sb: SeekBar?, v: Int, fromUser: Boolean) {
                     label.text = "$title: $v%"
                     prefs.edit().putInt(key, v).apply()
-                    applyLiveTest()
+                    applyLiveAndGlobal()
                 }
                 override fun onStartTrackingTouch(sb: SeekBar?) {}
                 override fun onStopTrackingTouch(sb: SeekBar?) {}
@@ -178,15 +200,19 @@ class MainActivity : AppCompatActivity() {
     private fun readSettings() = AtmosDspEngine.AtmosSettings(
         enabled = prefs.getBoolean("enabled", true),
         profile = prefs.getInt("profile", 0),
-        surround = prefs.getInt("surround", 75),
-        bass = prefs.getInt("bass", 70),
-        dialogue = prefs.getInt("dialogue", 60),
-        leveler = prefs.getInt("leveler", 55)
+        surround = prefs.getInt("surround", 80),
+        bass = prefs.getInt("bass", 85),
+        dialogue = prefs.getInt("dialogue", 65),
+        leveler = prefs.getInt("leveler", 65),
+        globalSession0 = prefs.getBoolean("global0", true)
     )
 
-    private fun applyLiveTest() {
-        val sid = testTrack?.audioSessionId ?: return
-        if (sid > 0) AtmosDspEngine.applyToSession(sid, readSettings())
+    private fun applyLiveAndGlobal() {
+        val s = readSettings()
+        val gStatus = if (s.globalSession0) AtmosDspEngine.applyToSession(0, s) else "Global0: Off"
+        val sid = testTrack?.audioSessionId ?: 0
+        val tStatus = if (sid > 0) "\nTest: " + AtmosDspEngine.applyToSession(sid, s) else ""
+        statusText.text = "Status DSP: $gStatus$tStatus"
     }
 
     private fun startTestAudio() {
@@ -212,7 +238,7 @@ class MainActivity : AppCompatActivity() {
             .build()
 
         testTrack = track
-        AtmosDspEngine.applyToSession(track.audioSessionId, readSettings())
+        applyLiveAndGlobal()
         track.play()
 
         testThread = Thread {
@@ -226,9 +252,9 @@ class MainActivity : AppCompatActivity() {
                 val panR = 1.0 - panL
                 for (i in 0 until beatSamples) {
                     val t = i.toDouble() / sr
-                    val kickF = 48.0 + 95.0 * exp(-t * 26.0)
-                    val centerBass = sin(2.0 * Math.PI * kickF * t) * exp(-t * 8.0) * 0.65 +
-                        sin(2.0 * Math.PI * 52.0 * t) * exp(-t * 2.2) * 0.42
+                    val kickF = 55.0 + 100.0 * exp(-t * 25.0)
+                    val centerBass = sin(2.0 * Math.PI * kickF * t) * exp(-t * 7.5) * 0.65 +
+                        sin(2.0 * Math.PI * 82.0 * t) * exp(-t * 2.5) * 0.42
                     val spatialChord = (sin(2.0 * Math.PI * 440.0 * t) + 0.6 * sin(2.0 * Math.PI * 660.0 * t)) *
                         exp(-t * 6.5) * 0.25
                     val sL = (centerBass + spatialChord * panL).coerceIn(-0.98, 0.98)
@@ -252,6 +278,7 @@ class MainActivity : AppCompatActivity() {
             try { t.stop(); t.release() } catch (_: Throwable) {}
         }
         testTrack = null
+        applyLiveAndGlobal()
     }
 
     override fun onDestroy() {
